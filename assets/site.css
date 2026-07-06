@@ -1,14 +1,12 @@
 :root {
-  --ink: #16201c;
-  --muted: #61706a;
-  --paper: #f4efe4;
-  --paper-strong: #fffaf0;
-  --line: #1b2a241f;
-  --green: #0f6f5c;
-  --blue: #235a8f;
-  --red: #b13f32;
-  --gold: #c68a2c;
-  --shadow: 0 24px 70px rgba(22, 32, 28, 0.14);
+  --ink: #111820;
+  --muted: #4e5a67;
+  --paper: #f3f7fb;
+  --paper-strong: #ffffff;
+  --line: #15253b1f;
+  --accent: #2f6ea6;
+  --alert: #9e3f3f;
+  --shadow: 0 18px 46px rgba(17, 24, 32, 0.09);
 }
 
 * {
@@ -23,11 +21,11 @@ body {
   margin: 0;
   color: var(--ink);
   background:
-    linear-gradient(120deg, rgba(15, 111, 92, 0.12), transparent 38%),
-    radial-gradient(circle at 90% 8%, rgba(198, 138, 44, 0.18), transparent 30%),
-    repeating-linear-gradient(90deg, rgba(22, 32, 28, 0.035) 0 1px, transparent 1px 44px),
+    linear-gradient(135deg, rgba(47, 110, 166, 0.08), transparent 42%),
+    radial-gradient(circle at 84% 10%, rgba(47, 110, 166, 0.15), transparent 34%),
+    repeating-linear-gradient(90deg, rgba(17, 24, 32, 0.03) 0 1px, transparent 1px 42px),
     var(--paper);
-  font-family: "Aptos", "Gill Sans", "Trebuchet MS", sans-serif;
+  font-family: "Open Sauce One", "Aptos", "Gill Sans", "Trebuchet MS", sans-serif;
   line-height: 1.65;
 }
 
@@ -44,15 +42,15 @@ a {
   justify-content: space-between;
   gap: 24px;
   padding: 14px clamp(18px, 4vw, 54px);
-  background: rgba(244, 239, 228, 0.88);
+  background: rgba(255, 255, 255, 0.86);
   border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(12px);
 }
 
 .brand {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Open Sauce One Bold", "Open Sauce One", sans-serif;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0;
 }
 
@@ -66,7 +64,7 @@ a {
 .nav-links a,
 .button {
   border: 1px solid var(--line);
-  background: rgba(255, 250, 240, 0.64);
+  background: rgba(255, 255, 255, 0.85);
   border-radius: 6px;
   padding: 8px 11px;
   text-decoration: none;
@@ -77,7 +75,7 @@ a {
 .nav-links a:hover,
 .button:hover {
   transform: translateY(-1px);
-  background: var(--paper-strong);
+  background: #f6fbff;
 }
 
 .hero {
@@ -98,7 +96,7 @@ a {
 
 .eyebrow,
 .section-kicker {
-  color: var(--green);
+  color: var(--accent);
   font-size: 13px;
   font-weight: 800;
   text-transform: uppercase;
@@ -108,7 +106,7 @@ a {
 h1,
 h2,
 h3 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Open Sauce One Bold", "Open Sauce One", sans-serif;
   line-height: 1.04;
   letter-spacing: 0;
 }
@@ -143,7 +141,7 @@ h3 {
 }
 
 .button.primary {
-  color: #fffaf0;
+  color: #f7fbff;
   background: var(--ink);
 }
 
@@ -155,14 +153,14 @@ h3 {
 .metric {
   padding: 18px;
   border: 1px solid var(--line);
-  border-left: 6px solid var(--green);
-  background: rgba(255, 250, 240, 0.72);
+  border-left: 6px solid var(--accent);
+  background: rgba(255, 255, 255, 0.86);
   box-shadow: var(--shadow);
 }
 
 .metric strong {
   display: block;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Open Sauce One Bold", "Open Sauce One", sans-serif;
   font-size: 34px;
 }
 
@@ -204,7 +202,7 @@ main {
 .code-panel {
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(255, 250, 240, 0.78);
+  background: rgba(255, 255, 255, 0.84);
   box-shadow: var(--shadow);
 }
 
@@ -215,8 +213,8 @@ main {
 .panel .tag {
   display: inline-flex;
   margin-bottom: 14px;
-  color: var(--paper-strong);
-  background: var(--green);
+  color: #f7fbff;
+  background: var(--accent);
   border-radius: 4px;
   padding: 3px 8px;
   font-size: 12px;
@@ -236,7 +234,7 @@ main {
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(255, 250, 240, 0.78);
+  background: rgba(255, 255, 255, 0.84);
 }
 
 table {
@@ -254,7 +252,7 @@ td {
 }
 
 th {
-  background: rgba(15, 111, 92, 0.11);
+  background: rgba(47, 110, 166, 0.12);
 }
 
 .timeline {
@@ -267,15 +265,15 @@ th {
   position: relative;
   padding: 18px;
   border: 1px solid var(--line);
-  background: rgba(255, 250, 240, 0.76);
-  border-top: 5px solid var(--gold);
+  background: rgba(255, 255, 255, 0.84);
+  border-top: 5px solid #8ab0d4;
   border-radius: 8px;
 }
 
 .step b {
   display: block;
   margin-bottom: 10px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Open Sauce One Bold", "Open Sauce One", sans-serif;
   font-size: 22px;
 }
 
@@ -283,15 +281,15 @@ pre {
   overflow-x: auto;
   margin: 0;
   padding: 20px;
-  color: #f6efe2;
-  background: #17221e;
+  color: #ecf5ff;
+  background: #162432;
   border-radius: 8px;
   font-size: 13px;
 }
 
 .code-panel {
   padding: 12px;
-  background: #17221e;
+  background: #162432;
 }
 
 .copy-row {
@@ -300,22 +298,22 @@ pre {
   gap: 12px;
   align-items: center;
   padding: 8px 8px 12px;
-  color: #f6efe2;
+  color: #ecf5ff;
 }
 
 .copy-button {
   cursor: pointer;
-  border: 1px solid rgba(246, 239, 226, 0.24);
-  color: #f6efe2;
+  border: 1px solid rgba(236, 245, 255, 0.24);
+  color: #ecf5ff;
   background: rgba(255, 255, 255, 0.08);
   border-radius: 6px;
   padding: 8px 10px;
 }
 
 .callout {
-  border-left: 8px solid var(--red);
+  border-left: 8px solid var(--alert);
   padding: 20px 22px;
-  background: rgba(177, 63, 50, 0.08);
+  background: rgba(158, 63, 63, 0.08);
   border-radius: 8px;
 }
 

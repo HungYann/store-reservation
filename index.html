@@ -6,8 +6,10 @@
     <title>线下门店限量商品预约系统设计</title>
     <meta
       name="description"
-      content="门店独立库存、2小时核销、超时释放、防超卖、Temporal 编排式 Saga、幂等核销与库存对账的后端系统设计。"
+      content="门店独立库存、2小时核销、超时释放、防超卖和补偿机制的后端方案说明。"
     />
+    <link href="https://db.onlinewebfonts.com/c/1cd1e7d71e048159076fd90b39846902?family=Open+Sauce+One" rel="stylesheet" />
+    <link href="https://db.onlinewebfonts.com/c/42acf9aa4a6dc2f2886a3f682e337ead?family=Open+Sauce+One+Bold" rel="stylesheet" />
     <link rel="stylesheet" href="assets/site.css" />
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   </head>
@@ -27,11 +29,11 @@
     <header id="top" class="hero">
       <div class="hero-grid">
         <div class="reveal visible">
-          <div class="eyebrow">Backend System Design</div>
+          <div class="eyebrow">系统设计说明</div>
           <h1>线下门店限量商品预约系统</h1>
           <p class="lead">
-            一套围绕门店独立物理库存、2 小时核销、超时释放、防超卖和 Saga 补偿设计的后端方案。
-            核心取舍是：库存服务内部强一致，跨服务流程使用 Temporal 编排式 Saga。
+            这份页面是面向面试和评审的实现说明，重点讲清楚三件事：库存怎么防超卖、预约超时怎么自动释放、跨服务失败时怎么补偿。
+            核心原则很简单：库存扣减必须强一致，流程问题交给状态机和任务编排处理。
           </p>
           <div class="hero-actions">
             <a class="button primary" href="#architecture">查看架构</a>
@@ -49,8 +51,8 @@
     <main>
       <section id="overview" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">Problem Frame</div>
-          <h2>先把题目翻译成工程约束</h2>
+          <div class="section-kicker">问题定义</div>
+          <h2>先把业务规则说清楚</h2>
           <p>
             预约不是销售完成，而是一次有期限的库存预占。库存口径固定为
             <code>available = total - locked - sold</code>。用户未到店时，库存不应长期被占用；用户到店核销时，库存才从锁定转为已售。
@@ -77,9 +79,9 @@
 
       <section id="architecture" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">Architecture</div>
+          <div class="section-kicker">整体结构</div>
           <h2>整体架构</h2>
-          <p>多端入口统一走 Gateway；Reservation 管状态机，Inventory 管库存强一致，Workflow/Scheduler 管生命周期和补偿。</p>
+          <p>多端请求统一接入 Gateway；Reservation 管订单状态，Inventory 管库存，Workflow/Scheduler 管超时和补偿任务。</p>
         </div>
         <div class="diagram-panel reveal">
           <pre class="mermaid">
@@ -121,9 +123,9 @@ flowchart TD
 
       <section id="state" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">State Machine</div>
+          <div class="section-kicker">状态流转</div>
           <h2>状态机与库存联动</h2>
-          <p><code>VERIFYING</code> 和 <code>EXPIRING</code> 是两个抢处理权的中间态，用来避免重复核销和重复释放。</p>
+          <p><code>VERIFYING</code> 和 <code>EXPIRING</code> 这两个中间态的作用是抢处理权，避免重复核销和重复释放。</p>
         </div>
         <div class="grid two">
           <div class="diagram-panel reveal">
@@ -158,9 +160,9 @@ flowchart LR
 
       <section id="saga" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">Consistency</div>
+          <div class="section-kicker">一致性方案</div>
           <h2>编排式 Saga，不采用 2PC</h2>
-          <p>2PC 会把参与者耦合进同一个提交协议，并且在 2 小时预约窗口里造成长时间资源占用。这里选择库存服务内部强一致，跨服务用 Saga 补偿。</p>
+          <p>2PC 对这种长流程业务成本太高：锁资源久、可用性差。这里把库存扣减放在单服务内强一致完成，跨服务通过 Saga 做补偿。</p>
         </div>
         <div class="diagram-panel reveal">
           <pre class="mermaid">
@@ -192,29 +194,29 @@ flowchart TD
 
       <section id="flows" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">Core Flows</div>
+          <div class="section-kicker">关键流程</div>
           <h2>三条关键路径</h2>
         </div>
         <div class="timeline">
           <div class="step reveal"><b>预约</b><span>PENDING -> ReserveStock -> RESERVED -> Start Timer</span></div>
           <div class="step reveal"><b>核销</b><span>RESERVED -> VERIFYING -> ConfirmStock -> VERIFIED</span></div>
           <div class="step reveal"><b>释放</b><span>RESERVED -> EXPIRING -> ReleaseStock -> EXPIRED</span></div>
-          <div class="step reveal"><b>对账</b><span>FAILED / unknown result -> Reconcile Job</span></div>
+          <div class="step reveal"><b>对账</b><span>FAILED / 异常结果 -> Reconcile Job</span></div>
         </div>
         <div class="callout reveal">
-          核销和超时释放可能同时到达。两者都必须通过 <code>WHERE status='RESERVED'</code> 抢处理权，只有一个请求能成功改变状态。
+          核销和超时释放会出现并发竞争。两边都要通过 <code>WHERE status='RESERVED'</code> 条件更新抢处理权，先成功的一方继续执行。
         </div>
       </section>
 
       <section id="demo" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">Runnable Demo</div>
+          <div class="section-kicker">可运行示例</div>
           <h2>Python 演示代码</h2>
-          <p>演示不超卖、重复核销幂等、超时释放和 Saga 补偿。脚本不依赖第三方包。</p>
+          <p>脚本覆盖四个场景：并发抢库存、重复核销幂等、超时释放、部分失败后的补偿。无需第三方依赖。</p>
         </div>
         <div class="code-panel reveal">
           <div class="copy-row">
-            <span>Run locally</span>
+            <span>本地运行</span>
             <button class="copy-button" type="button" data-copy="#run-command">Copy</button>
           </div>
           <pre id="run-command"><code>python3 examples/reservation_saga_demo.py</code></pre>
@@ -223,7 +225,7 @@ flowchart TD
     </main>
 
     <footer class="site-footer">
-      <span>Store Reservation System Design</span>
+      <span>Store Reservation System Design / 项目说明页</span>
       <a href="https://github.com/HungYann/store-reservation">GitHub Repository</a>
     </footer>
 
