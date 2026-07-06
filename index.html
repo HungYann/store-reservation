@@ -6,7 +6,7 @@
     <title>线下门店限量商品预约系统设计</title>
     <meta
       name="description"
-      content="门店独立库存、2小时核销、超时释放、防超卖和补偿机制的后端方案说明。"
+      content="面向线下门店限量商品的预约系统：支持门店独立库存、限时到店核销、超时自动回收库存与异常补偿。"
     />
     <link href="https://db.onlinewebfonts.com/c/1cd1e7d71e048159076fd90b39846902?family=Open+Sauce+One" rel="stylesheet" />
     <link href="https://db.onlinewebfonts.com/c/42acf9aa4a6dc2f2886a3f682e337ead?family=Open+Sauce+One+Bold" rel="stylesheet" />
@@ -17,33 +17,33 @@
     <nav class="site-nav">
       <a class="brand" href="#top">Store Reservation</a>
       <div class="nav-links" aria-label="页面导航">
-        <a href="#architecture">架构</a>
-        <a href="#state">状态机</a>
-        <a href="#saga">Saga</a>
-        <a href="#flows">流程</a>
-        <a href="#demo">演示代码</a>
-        <a href="README.md">README</a>
+        <a href="#architecture">产品架构</a>
+        <a href="#state">规则机制</a>
+        <a href="#saga">稳定性设计</a>
+        <a href="#flows">业务流程</a>
+        <a href="#demo">演示脚本</a>
+        <a href="README.md">方案文档</a>
       </div>
     </nav>
 
     <header id="top" class="hero">
       <div class="hero-grid">
         <div class="reveal visible">
-          <div class="eyebrow">系统设计说明</div>
+          <div class="eyebrow">产品说明页</div>
           <h1>线下门店限量商品预约系统</h1>
           <p class="lead">
-            这份页面是面向面试和评审的实现说明，重点讲清楚三件事：库存怎么防超卖、预约超时怎么自动释放、跨服务失败时怎么补偿。
-            核心原则很简单：库存扣减必须强一致，流程问题交给状态机和任务编排处理。
+            这个系统的目标很明确：让用户线上预约更顺畅，让门店核销更可控，同时保证库存准确。
+            对客户来说，重点价值是三点：不超卖、不过度占库存、出现异常有兜底。
           </p>
           <div class="hero-actions">
-            <a class="button primary" href="#architecture">查看架构</a>
-            <a class="button" href="examples/reservation_saga_demo.py">Python 演示</a>
+            <a class="button primary" href="#architecture">看功能设计</a>
+            <a class="button" href="examples/reservation_saga_demo.py">看运行示例</a>
           </div>
         </div>
         <aside class="metrics reveal visible">
-          <div class="metric"><strong>2h</strong><span>预约核销窗口</span></div>
-          <div class="metric"><strong>0</strong><span>超卖容忍度</span></div>
-          <div class="metric"><strong>Saga</strong><span>跨服务最终一致</span></div>
+          <div class="metric"><strong>2h</strong><span>预约保留时长</span></div>
+          <div class="metric"><strong>0</strong><span>超卖容错空间</span></div>
+          <div class="metric"><strong>自动补偿</strong><span>异常场景可恢复</span></div>
         </aside>
       </div>
     </header>
@@ -51,37 +51,37 @@
     <main>
       <section id="overview" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">问题定义</div>
-          <h2>先把业务规则说清楚</h2>
+          <div class="section-kicker">业务目标</div>
+          <h2>我们解决的是什么问题</h2>
           <p>
-            预约不是销售完成，而是一次有期限的库存预占。库存口径固定为
-            <code>available = total - locked - sold</code>。用户未到店时，库存不应长期被占用；用户到店核销时，库存才从锁定转为已售。
+            对限量商品来说，预约体验和库存准确度必须同时成立。系统把“预约”定义为短时库存保留，
+            把“核销”定义为最终成交，确保门店看到的库存和真实可售库存一致。
           </p>
         </div>
         <div class="grid three">
           <article class="panel reveal">
-            <span class="tag">库存边界</span>
-            <h3>门店 + SKU</h3>
-            <p>库存以 <code>store_id + sku_id</code> 为唯一维度。每个门店是独立库存池，不做全局库存共享。</p>
+            <span class="tag">库存管理</span>
+            <h3>按门店独立管理</h3>
+            <p>每个门店都有自己的库存池，互不影响。总部可以统一看板，门店可以独立执行核销。</p>
           </article>
           <article class="panel reveal">
-            <span class="tag">生命周期</span>
-            <h3>TTL 预占</h3>
-            <p>预约成功后生成不可转让核销码，2 小时内有效。超时未核销进入释放流程。</p>
+            <span class="tag">预约规则</span>
+            <h3>限时保留库存</h3>
+            <p>用户预约成功后，系统自动生成核销码并开始计时。到时未核销会自动释放库存。</p>
           </article>
           <article class="panel reveal">
-            <span class="tag">一致性</span>
-            <h3>强一致 + Saga</h3>
-            <p>库存扣减在 Inventory 内强一致完成，跨 Reservation / Inventory 使用编排式 Saga。</p>
+            <span class="tag">稳定保障</span>
+            <h3>异常可回滚</h3>
+            <p>关键动作都有补偿流程。即使网络抖动或服务失败，也能自动恢复到正确状态。</p>
           </article>
         </div>
       </section>
 
       <section id="architecture" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">整体结构</div>
-          <h2>整体架构</h2>
-          <p>多端请求统一接入 Gateway；Reservation 管订单状态，Inventory 管库存，Workflow/Scheduler 管超时和补偿任务。</p>
+          <div class="section-kicker">产品架构</div>
+          <h2>整体功能分工</h2>
+          <p>用户端、门店端、运营侧共用一套服务体系。系统分层清晰，便于后续扩展活动、会员、支付等能力。</p>
         </div>
         <div class="diagram-panel reveal">
           <pre class="mermaid">
@@ -123,9 +123,9 @@ flowchart TD
 
       <section id="state" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">状态流转</div>
-          <h2>状态机与库存联动</h2>
-          <p><code>VERIFYING</code> 和 <code>EXPIRING</code> 这两个中间态的作用是抢处理权，避免重复核销和重复释放。</p>
+          <div class="section-kicker">规则机制</div>
+          <h2>订单状态与库存同步变化</h2>
+          <p>每个状态都有明确业务含义，库存也会同步更新，避免“状态改了但库存没改”的问题。</p>
         </div>
         <div class="grid two">
           <div class="diagram-panel reveal">
@@ -160,9 +160,9 @@ flowchart LR
 
       <section id="saga" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">一致性方案</div>
-          <h2>编排式 Saga，不采用 2PC</h2>
-          <p>2PC 对这种长流程业务成本太高：锁资源久、可用性差。这里把库存扣减放在单服务内强一致完成，跨服务通过 Saga 做补偿。</p>
+          <div class="section-kicker">稳定性设计</div>
+          <h2>异常时怎么保证业务继续</h2>
+          <p>我们把高风险动作拆成可追踪步骤，任何一步失败都能重试或补偿，确保业务不中断、数据不失真。</p>
         </div>
         <div class="diagram-panel reveal">
           <pre class="mermaid">
@@ -184,9 +184,9 @@ flowchart TD
               <tr><th>问题</th><th>2PC</th><th>本方案</th></tr>
             </thead>
             <tbody>
-              <tr><td>2 小时生命周期</td><td>长时间锁资源，吞吐差</td><td>TTL 预占 + Timer 释放</td></tr>
-              <tr><td>跨服务失败</td><td>协调者故障可能阻塞</td><td>Temporal Saga + Outbox + 对账</td></tr>
-              <tr><td>防超卖</td><td>跨服务强提交</td><td>Inventory 内部条件更新 <code>available &gt; 0</code></td></tr>
+              <tr><td>长周期预约</td><td>资源占用时间长</td><td>超时自动回收库存</td></tr>
+              <tr><td>跨服务失败</td><td>容易出现阻塞</td><td>支持重试、补偿和对账</td></tr>
+              <tr><td>库存准确性</td><td>依赖全链路提交</td><td>库存服务内强一致校验</td></tr>
             </tbody>
           </table>
         </div>
@@ -194,25 +194,25 @@ flowchart TD
 
       <section id="flows" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">关键流程</div>
-          <h2>三条关键路径</h2>
+          <div class="section-kicker">业务流程</div>
+          <h2>客户最关心的四个流程</h2>
         </div>
         <div class="timeline">
-          <div class="step reveal"><b>预约</b><span>PENDING -> ReserveStock -> RESERVED -> Start Timer</span></div>
-          <div class="step reveal"><b>核销</b><span>RESERVED -> VERIFYING -> ConfirmStock -> VERIFIED</span></div>
-          <div class="step reveal"><b>释放</b><span>RESERVED -> EXPIRING -> ReleaseStock -> EXPIRED</span></div>
-          <div class="step reveal"><b>对账</b><span>FAILED / 异常结果 -> Reconcile Job</span></div>
+          <div class="step reveal"><b>预约</b><span>下单后先保留库存，并返回核销码</span></div>
+          <div class="step reveal"><b>核销</b><span>门店核销后，库存转为已售</span></div>
+          <div class="step reveal"><b>释放</b><span>超时未到店，库存自动回到可售</span></div>
+          <div class="step reveal"><b>对账</b><span>异常订单统一回查并修复</span></div>
         </div>
         <div class="callout reveal">
-          核销和超时释放会出现并发竞争。两边都要通过 <code>WHERE status='RESERVED'</code> 条件更新抢处理权，先成功的一方继续执行。
+          核销和超时任务可能同时触发。系统会让其中一个先拿到处理权，另一个自动退出，避免重复扣减库存。
         </div>
       </section>
 
       <section id="demo" class="section">
         <div class="section-head reveal">
-          <div class="section-kicker">可运行示例</div>
-          <h2>Python 演示代码</h2>
-          <p>脚本覆盖四个场景：并发抢库存、重复核销幂等、超时释放、部分失败后的补偿。无需第三方依赖。</p>
+          <div class="section-kicker">演示脚本</div>
+          <h2>可直接运行的功能验证</h2>
+          <p>脚本会依次演示并发抢库存、重复核销、超时释放和失败补偿，便于业务方快速验收关键能力。</p>
         </div>
         <div class="code-panel reveal">
           <div class="copy-row">
@@ -225,7 +225,7 @@ flowchart TD
     </main>
 
     <footer class="site-footer">
-      <span>Store Reservation System Design / 项目说明页</span>
+      <span>Store Reservation System Design / 客户讲解版</span>
       <a href="https://github.com/HungYann/store-reservation">GitHub Repository</a>
     </footer>
 
